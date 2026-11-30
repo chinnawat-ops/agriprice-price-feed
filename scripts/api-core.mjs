@@ -20,7 +20,7 @@ export function convertRows(data,product,now=new Date()){
 export async function fetchReport(fetcher=fetch,now=new Date()){
  async function get(path){
   const res=await fetcher(BASE+path,{headers:{Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(25000)});
-  if(!res.ok)throw Error('SOURCE_HTTP_'+res.status);
+  if(!res.ok){console.error('Source response',res.status,res.headers?.get('content-type'),(await res.text?.() || '').slice(0,500));throw Error('SOURCE_HTTP_'+res.status);}
   const text=await res.text();if(text.length>2000000)throw Error('SOURCE_TOO_LARGE');
   const json=JSON.parse(text);if(json.success!==true)throw Error('SOURCE_API_ERROR');return json;
  }
