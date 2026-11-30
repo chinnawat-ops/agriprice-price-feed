@@ -23,6 +23,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: node --test scripts/api-core.test.mjs
       - name: Fetch official report
         id: fetch
         continue-on-error: true
