@@ -33,7 +33,7 @@ jobs:
             }catch(e){const result={url,error:e.name,message:e.message,cause:e.cause?.code,elapsedMs:Date.now()-start};report.results.push(result);console.log(JSON.stringify(result));return null;}
           }
           const base='https://dataapi.moc.go.th/';
-          let products=await get(base+'gis-products');
+          let products=[{"product_id":"R11055","product_name":"ข้าวเปลือกหอมมะลิ","category_name":"ราคาขายส่งข้าว ผลิตภัณฑ์ข้าวและกระสอบป่าน","sell_type":"ขายส่ง"},{"product_id":"W16023","product_name":"ยางแผ่นดิบชั้น 3 ราคาเกษตรกรขายได้ จ.สุราษฎร์ธานี","category_name":"พืชไร่","sell_type":"ขายส่ง"},{"product_id":"W16026","product_name":"ยางแผ่นดิบชั้น 3 ราคาตลาดกลาง จ.สุราษฎร์ธานี","category_name":"พืชไร่","sell_type":"ขายส่ง"},{"product_id":"W16031","product_name":"มันสำปะหลัง ราคาเกษตรกรขายได้ (นครราชสีมา แป้ง 25%)","category_name":"พืชไร่","sell_type":"ขายส่ง"}];
           if(!Array.isArray(products))products=await get(base+'gis-products?'+new URLSearchParams({keyword:'ข้าว',sell_type:'wholesale'}));
           if(Array.isArray(products)){
             report.products=products.filter(p=>/ข้าว|มันสำปะหลัง|ยางพารา|ยางแผ่น|น้ำยาง|ยางก้อน/.test(p.product_name||''));
