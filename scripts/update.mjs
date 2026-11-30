@@ -1,5 +1,5 @@
 import {mkdir,writeFile,rename} from 'node:fs/promises';
-import {fetchReport,SOURCE_URL,thaiDay} from './import-core.mjs';
+import {fetchReport,SOURCE_URL,thaiDay} from './api-core.mjs';
 await mkdir('data',{recursive:true});
 const now=new Date();
 try{
