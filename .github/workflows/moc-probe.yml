@@ -1,0 +1,57 @@
+name: Test official MOC price API
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/moc-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check official product and price endpoints
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {writeFileSync} from 'node:fs';
+          const report={checkedAt:new Date().toISOString(),results:[],products:[],prices:[]};
+          async function get(url){
+            const start=Date.now();
+            try{
+              const r=await fetch(url,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(30000),redirect:'error'});
+              const text=await r.text();
+              const result={url,status:r.status,contentType:r.headers.get('content-type'),elapsedMs:Date.now()-start};
+              if(!r.ok){result.bodyPreview=text.slice(0,300);report.results.push(result);console.log(JSON.stringify(result));return null;}
+              let data;try{data=JSON.parse(text)}catch{result.error='NOT_JSON';report.results.push(result);console.log(JSON.stringify(result));return null;}
+              result.shape=Array.isArray(data)?'array':typeof data;result.count=Array.isArray(data)?data.length:null;
+              report.results.push(result);console.log(JSON.stringify(result));return data;
+            }catch(e){const result={url,error:e.name,message:e.message,cause:e.cause?.code,elapsedMs:Date.now()-start};report.results.push(result);console.log(JSON.stringify(result));return null;}
+          }
+          const base='https://dataapi.moc.go.th/';
+          let products=await get(base+'gis-products');
+          if(!Array.isArray(products))products=await get(base+'gis-products?'+new URLSearchParams({keyword:'ข้าว',sell_type:'wholesale'}));
+          if(Array.isArray(products)){
+            report.products=products.filter(p=>/ข้าว|มันสำปะหลัง|ยางพารา|ยางแผ่น|น้ำยาง|ยางก้อน/.test(p.product_name||''));
+            console.log('CANDIDATES',JSON.stringify(report.products));
+            const today=new Date().toISOString().slice(0,10),from=new Date(Date.now()-45*86400000).toISOString().slice(0,10);
+            const picks=[...report.products.filter(p=>/ข้าวเปลือก/.test(p.product_name)),...report.products.filter(p=>/มันสำปะหลัง/.test(p.product_name)),...report.products.filter(p=>/ยางพารา|ยางแผ่น|น้ำยาง|ยางก้อน/.test(p.product_name))].slice(0,6);
+            for(const p of picks){
+              const data=await get(base+'gis-product-price?'+new URLSearchParams({product_id:p.product_id,from_date:from,to_date:today}));
+              if(data){report.prices.push(data);console.log('PRICE_SAMPLE',JSON.stringify(data).slice(0,12000));}
+            }
+          }
+          writeFileSync('moc-probe.json',JSON.stringify(report,null,2));
+          console.log('SUMMARY',JSON.stringify({products:report.products.length,priceResponses:report.prices.length}));
+          if(!Array.isArray(products))process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: moc-api-probe
+          path: moc-probe.json
+          retention-days: 7
