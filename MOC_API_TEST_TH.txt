@@ -1,0 +1,48 @@
+ผลทดสอบ API กรมการค้าภายในผ่าน GitHub Actions
+ตรวจวันที่ 30 พฤศจิกายน 2569 เวลา 15:32 น. ประเทศไทย
+
+สรุป: ยังไม่พร้อมเชื่อมเป็นแหล่งราคาอ้างอิงสำรอง ไม่มีการแก้ข้อมูลราคาหรือเผยแพร่เว็บไซต์จากการทดสอบนี้
+ใช้ GitHub-hosted standard Ubuntu runner ใน public repository ไม่ใช้ Firebase billing และไม่ใส่ข้อมูลลับ
+
+1. รอบแรก https://github.com/chinnawat-ops/agriprice-price-feed/actions/runs/46381853167
+GET https://dataapi.moc.go.th/gis-products ตอบ HTTP 200 พร้อมรายการสินค้า 730 รายการ
+พบชื่อและรหัสสินค้าทั้งสามกลุ่ม แต่คำขอราคาข้าว 6 รหัสตอบ HTTP 404
+สถานะ workflow รอบแรกเป็น success หมายถึงอ่านรายการสินค้าได้ ไม่ใช่ดึงราคาได้ จึงปรับเกณฑ์ให้ต้องได้ price_list ที่มีข้อมูลจริง
+
+2. รอบที่สอง https://github.com/chinnawat-ops/agriprice-price-feed/actions/runs/46382113563
+API รายการสินค้าหมดเวลารอ 30 วินาทีสองคำขอ
+ตัวอย่าง API ราคาตามเอกสารและคำขอย้อนหลังตอบ HTTP 404
+
+3. รอบยืนยัน https://github.com/chinnawat-ops/agriprice-price-feed/actions/runs/46382513290
+ใช้รหัสที่ตรวจพบจริงในรอบแรก ไม่พึ่งการโหลดรายการสินค้าอีก
+ช่วงวันที่ 2026-10-16 ถึง 2026-11-30:
+R11055 ข้าวเปลือกหอมมะลิ: HTTP 404
+W16031 มันสำปะหลัง ราคาเกษตรกรขายได้ (นครราชสีมา แป้ง 25%): HTTP 404
+W16023 ยางแผ่นดิบชั้น 3 ราคาเกษตรกรขายได้ จ.สุราษฎร์ธานี: HTTP 404
+W16026 ยางแผ่นดิบชั้น 3 ราคาตลาดกลาง จ.สุราษฎร์ธานี: HTTP 404
+ตัวอย่างตามคู่มือ P11001 ช่วง 2018-01-01 ถึง 2018-02-28: HTTP 404
+มันสำปะหลัง W16031 ช่วง 2025-11-01 ถึง 2025-11-30: HTTP 404
+ทุกคำขอราคาไม่มีเนื้อหาตอบกลับ จึงยังระบุไม่ได้ว่าเปลี่ยน endpoint ไม่มีข้อมูล หรือมีเงื่อนไขอื่น ไม่สรุปว่า API ปิดถาวร
+
+การตัดสินใจ:
+ไม่เปิดใช้ MOC เป็น fallback และไม่แทนราคารับซื้อด้วยข้อมูลที่ยังไม่ได้ตรวจ
+เก็บ workflow Test official MOC price API ไว้ทดสอบซ้ำด้วย Run workflow แบบสั่งเอง ไม่มีตารางเรียก MOC ซ้ำรายชั่วโมง
+ไม่มีการเปลี่ยน workflow NABC รายชั่วโมงหรือข้อมูลราคาชุดเดิม
+แนบไฟล์ผลทดสอบ moc-probe.json เป็น artifact ของแต่ละรอบ เก็บ 7 วัน
+
+เอกสารทางการ:
+https://data.moc.go.th/OpenData/GISProducts
+https://data.moc.go.th/OpenData/GISProductPrice
+หน่วยงานระบุข้อมูลรายวัน ต้องใช้ product_id, from_date, to_date และคืนค่า price_list พร้อมราคา min/max
+รายการสินค้าจัดเป็นขายปลีก/ขายส่ง จึงต้องคงประเภท คุณภาพ พื้นที่ และหน่วยตามต้นทางเมื่อเชื่อมได้
+ช่องทางผู้ดูแลตามเอกสาร: tradeservices@moc.go.th โทร 02-507-7705-7
+ควรสอบถาม endpoint ปัจจุบัน เงื่อนไขเข้าถึงจาก GitHub Actions และสิทธิ์เผยแพร่บนเว็บมีโฆษณา พร้อมแนบลิงก์รอบยืนยันข้างต้น
+
+หลักฐานรอบยืนยัน:
+2026-11-30T08:32:05.2850237Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=R11055&from_date=2026-10-16&to_date=2026-11-30","status":404,"contentType":null,"elapsedMs":1009,"bodyPreview":""}
+2026-11-30T08:32:06.8271120Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=W16031&from_date=2026-10-16&to_date=2026-11-30","status":404,"contentType":null,"elapsedMs":1542,"bodyPreview":""}
+2026-11-30T08:32:07.0239309Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=W16023&from_date=2026-10-16&to_date=2026-11-30","status":404,"contentType":null,"elapsedMs":197,"bodyPreview":""}
+2026-11-30T08:32:07.2201252Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=W16026&from_date=2026-10-16&to_date=2026-11-30","status":404,"contentType":null,"elapsedMs":196,"bodyPreview":""}
+2026-11-30T08:32:07.4161331Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=P11001&from_date=2018-01-01&to_date=2018-02-28","status":404,"contentType":null,"elapsedMs":196,"bodyPreview":""}
+2026-11-30T08:32:07.6126795Z {"url":"https://dataapi.moc.go.th/gis-product-price?product_id=W16031&from_date=2025-11-01&to_date=2025-11-30","status":404,"contentType":null,"elapsedMs":197,"bodyPreview":""}
+2026-11-30T08:32:07.6128232Z SUMMARY {"products":4,"priceResponses":0}
